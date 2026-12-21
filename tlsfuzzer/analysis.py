@@ -937,6 +937,9 @@ class Analysis(object):
     def _import_diffs(diffs):
         global _diffs
         _diffs = diffs
+        # forked workers start with a copy of the parent's random state,
+        # reseed it so that every worker draws different bootstrap samples
+        np.random.seed()
 
     def _bootstrap_differences(self, pair, reps=5000, status=None):
         """Return a list of bootstrapped central tendencies of differences."""

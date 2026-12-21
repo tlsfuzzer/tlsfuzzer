@@ -608,6 +608,24 @@ class TestReport(unittest.TestCase):
                 self.assertEqual(len(vals), 0)
                 self.assertEqual(vals, [])
 
+    def test__bootstrap_differences_unique_samples_in_workers(self):
+        rng = np.random.RandomState(1)
+        timings = pd.DataFrame(data={
+            'A': rng.normal(size=1000),
+            'B': rng.normal(size=1000)})
+        mock_read_csv = mock.Mock()
+        mock_read_csv.return_value = timings
+        with mock.patch("tlsfuzzer.analysis.Analysis.load_data",
+                        mock_read_csv):
+            analysis = Analysis("/tmp", workers=2)
+            ret = analysis._bootstrap_differences(TestPair(0, 1), reps=100)
+
+        means = ret["mean"]
+        self.assertEqual(len(means), 100)
+        # every worker must draw its own bootstrap samples, not repeat
+        # the ones drawn by the other workers
+        self.assertEqual(len(set(means)), len(means))
+
     def test__desc_stats(self):
         ret = Analysis._desc_stats(self.neq_data.iloc[:,0],
                                    self.neq_data.iloc[:,1])
