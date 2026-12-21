@@ -11,11 +11,14 @@ try:
 except ImportError:
     import unittest.mock as mock
 
+from os.path import join, dirname, abspath
+
 from tlslite.utils.keyfactory import parsePEMKey
 from tlslite.utils.cryptomath import secureHMAC, secureHash, \
         numberToByteArray, numBytes, numBits
 
-from tlsfuzzer.utils.rsa import MarvinCiphertextGenerator
+from tlsfuzzer.utils.rsa import MarvinCiphertextGenerator, \
+        synthetic_plaintext_generator
 
 
 def calc_kdk(key, ciphertext):
@@ -1731,3 +1734,21 @@ QQIDAQAB
 
         self.assertGreater(lengths[-1], (2049 + 7) // 8 - 1 - 1 - 8 - 1)
         self.assertEqual(lengths[-2], 48)
+
+
+class TestSyntheticPlaintextGenerator(unittest.TestCase):
+    def test_with_unused_key(self):
+        # the key hasn't been used for decryption yet, so the generator
+        # has to calculate the key hash itself
+        with open(join(dirname(abspath(__file__)), "rsa1024.key")) as f:
+            priv_key = parsePEMKey(f.read(), private=True)
+        priv_key._key_hash = None
+
+        # invalid PKCS#1 v1.5 padding, so decryption returns
+        # a synthetic plaintext
+        ciphertext = bytearray(numBytes(priv_key.n))
+        ciphertext[-1] = 2
+
+        synth_plaintext = synthetic_plaintext_generator(priv_key, ciphertext)
+
+        self.assertEqual(synth_plaintext, priv_key.decrypt(ciphertext))

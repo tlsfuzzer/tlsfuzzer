@@ -4,8 +4,8 @@
 """Utilities for testing RSA implementations."""
 
 from tlsfuzzer.messages import fuzz_pkcs1_padding
-from tlslite.utils.cryptomath import secureHMAC, numberToByteArray, numBytes,\
-        getRandomBytes, numBits
+from tlslite.utils.cryptomath import secureHMAC, secureHash, \
+        numberToByteArray, numBytes, getRandomBytes, numBits
 from tlslite.utils.compat import int_to_bytes, bytes_to_int
 
 
