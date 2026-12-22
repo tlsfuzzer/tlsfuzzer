@@ -12,6 +12,8 @@ except ImportError:
 
 from collections import defaultdict
 import os
+import shutil
+import tempfile
 from socket import inet_aton
 from os.path import join, dirname, abspath
 import hashlib
@@ -2153,6 +2155,39 @@ class TestMeasurementCreation(unittest.TestCase):
         )
 
         self.times_used_write = 0
+
+    def _check_max_bit_size_tuples(self, extract, max_bit_size, mode, ecdh):
+        extract.output = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, extract.output)
+        extract.max_bit_size = max_bit_size
+
+        extract.process_and_create_multiple_csv_files(
+            {"measurements.csv": mode}, ecdh=ecdh
+        )
+
+        tuples = defaultdict(list)
+        with open(join(extract.output, "measurements.csv")) as in_fp:
+            for line in in_fp:
+                row, value, _ = line.split(',')
+                tuples[int(row)].append(int(value))
+
+        self.assertNotEqual(len(tuples), 0)
+        for values in tuples.values():
+            self.assertEqual(values[0], max_bit_size)
+        # sizes over the override are still paired with it
+        self.assertTrue(
+            any(max_bit_size + 1 in values for values in tuples.values())
+        )
+
+    def test_measurement_creation_with_max_bit_size(self):
+        self._check_max_bit_size_tuples(self.extract, 255, "k-size", False)
+
+    @mock.patch('builtins.print')
+    def test_measurement_creation_with_max_bit_size_with_ecdh(
+            self, mock_print):
+        max_bit_size = self.extract_ecdh.ecdh_max_value(bits=True) - 1
+        self._check_max_bit_size_tuples(
+            self.extract_ecdh, max_bit_size, "size", True)
 
     @mock.patch('__main__.__builtins__.print')
     @mock.patch('__main__.__builtins__.open')
