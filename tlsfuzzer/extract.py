@@ -1510,10 +1510,10 @@ class Extract:
             for value, time_value in izip(values_iter, time_iter):
                 status[0] += 1
 
-                # The idea here is that every value != comparing_value chooses
-                # randomly to pair with the comparing_value before or with
-                # the one after
-                if value == comparing_value:
+                # The idea here is that every value != self._max_value chooses
+                # randomly to pair with the self._max_value entry before or
+                # with the one after
+                if value == self._max_value:
                     if self._next_line is None:
                         self._current_line[value] = time_value
                         self._current_line['after'] = {}
